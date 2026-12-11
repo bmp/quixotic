@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up QRPickle over USB</title>
+  <meta name="description" content="QRPickle: a field-friendly ham radio dashboard for the ESP32 Cheap Yellow Display">
+  <!-- The web console's own style.css (data/www, copied by make_pages_site.py), then the site's additions. -->
+  <link rel="stylesheet" href="../console.css">
+  <link rel="stylesheet" href="../site.css">
+  <script>  // a light or dark choice made with the header's switch, before the first paint (else: the browser's)
+    try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+
+</head>
+<body>
+  <header>
+    <div class="hd">
+      <div class="hl"><button id="ham" aria-label="Menu" aria-expanded="false" aria-controls="menu">&#9776;</button></div>
+      <div class="hm"><a class="ttl" href="../">QRPickle</a></div>
+      <div class="hr"><button id="theme" aria-label="Switch light or dark">&#9790;</button></div>
+    </div>
+    <div class="sub">
+      <span id="crumb"><a href="../">Home</a> / Set up over USB</span>
+      <span id="strip"><a class="chip" href="../install/"><span class="led ok"></span>v0.4.0 · latest</a></span>
+    </div>
+  </header>
+  <nav id="menu" hidden>
+    <h4>Start</h4>
+    <a href="../">Home</a>
+    <a href="../install/">Install on a CYD</a>
+    <a href="../setup/" class="here">Set up over USB</a>
+    <a href="../check/">Check your board</a>
+    <h4>Read</h4>
+    <a href="../manual/">Manual</a>
+    <a href="../#editions">Editions</a>
+    <a href="../space/">Space feed</a>
+    <h4>Elsewhere</h4>
+    <a href="https://github.com/bmp/QRPickle">Source</a>
+    <a href="https://ham.bharathpalavalli.com/">Getting On The Air</a>
+    <a href="&#109;&#97;&#105;&#108;&#116;&#111;&#58;&#118;&#117;&#51;&#103;&#108;&#106;&#64;&#100;&#105;&#115;&#114;&#111;&#111;&#116;&#46;&#111;&#114;&#103;">Contact</a>
+  </nav>
+  <main>
+  <h2>Set up QRPickle over USB</h2>
+<p>Send your callsign, location, WiFi and keys to a CYD on the USB cable, straight from this page, without
+   joining its <code>QRPickle-Setup</code> hotspot. Works with QRPickle v0.3.1 or newer, in
+   <strong>Chrome or Edge</strong> on a computer. Nothing you type here leaves your computer except over the
+   USB cable to the board.</p>
+<p class="small">Fields you leave empty keep what the board has. Everything else (profiles, APRS, DX servers,
+   screen cycling) is in the web console afterwards.</p>
+
+<form id="setup-form" class="setup" onsubmit="return false;">
+  <fieldset>
+    <legend>Station</legend>
+    <label>Callsign <input id="callsign" maxlength="11" autocomplete="off"></label>
+    <label>Grid square <input id="grid" maxlength="6" autocomplete="off"></label>
+    <label>Latitude <input id="lat" inputmode="decimal" placeholder="optional, e.g. 12.97"></label>
+    <label>Longitude <input id="lon" inputmode="decimal" placeholder="optional, e.g. 77.59"></label>
+    <label>UTC offset (hours) <input id="offset" inputmode="decimal" placeholder="e.g. 5.5"></label>
+  </fieldset>
+  <fieldset>
+    <legend>Units and clock</legend>
+    <label>Local clock <select id="clock"><option value="0">24-hour (14:05)</option><option value="1">12-hour (2:05 PM)</option></select></label>
+    <label class="check"><input type="checkbox" id="metric" checked> Metric units (°C, hPa, m/s, km)</label>
+    <div id="units" class="hidden">
+      <label>Temperature <select id="unit_temp"><option value="0">°C</option><option value="1">°F</option></select></label>
+      <label>Pressure <select id="unit_pres"><option value="0">hPa</option><option value="1">inHg</option></select></label>
+      <label>Wind <select id="unit_wind"><option value="0">m/s</option><option value="1">km/h</option><option value="2">mph</option><option value="3">knots</option></select></label>
+      <label>Distance <select id="unit_dist"><option value="0">km</option><option value="1">miles</option></select></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>WiFi (2.4 GHz)</legend>
+    <label>Network name <input id="ssid" maxlength="32" autocomplete="off"></label>
+    <label>Password <input id="password" type="password" maxlength="63" autocomplete="off"></label>
+    <p class="small">Changing the WiFi restarts the board so it joins the network.</p>
+  </fieldset>
+  <fieldset>
+    <legend>Accounts (optional)</legend>
+    <label>OpenWeather API key <input id="apikey" maxlength="39" autocomplete="off"></label>
+    <p class="small">Only to use OpenWeather instead of Open-Meteo, which needs no key.</p>
+    <label>HamAlert password <input id="hamalert_pass" type="password" maxlength="32" autocomplete="off"></label>
+    <label>APRS-IS passcode <input id="aprs_pass" type="password" maxlength="7" autocomplete="off"></label>
+  </fieldset>
+  <p><button id="send" class="install-btn" type="button">Connect and send</button></p>
+</form>
+<p id="unsupported" class="note hidden">This browser can't access USB serial ports. Use Chrome or Edge on a computer.</p>
+<p id="insecure" class="note hidden">This page needs a secure address to reach the USB port: open it over
+   <code>https://</code>, or as <code>http://localhost:…</code> when you serve it yourself (not
+   <code>0.0.0.0</code> or a network address).</p>
+<div id="status" class="msg msg-info hidden" role="status"></div>
+<p class="small">"No answer from the board"? Close other programs using the port (and the installer's dialog),
+   replug the cable and try again. On Linux run <code>stty -F /dev/ttyUSB0 115200</code> first (see the
+   <a href="../install/">Install</a> page).</p>
+
+<h2 id="backup">Back up over USB</h2>
+<p>Save everything on the board to a file (settings, profiles, splash logos, passwords and keys), or write such a
+   file back, for example after a full install. The same file works in the web console (Profiles page).</p>
+<form id="backup-form" class="setup" onsubmit="return false;">
+  <label>Passphrase (8-64 characters) <input id="bk-pass" type="password" autocomplete="new-password"></label>
+  <label>Repeat passphrase (for a backup) <input id="bk-pass2" type="password" autocomplete="new-password"></label>
+  <p class="small">Encrypted in your browser: the passphrase never reaches the CYD. Without it nobody can read the
+     passwords and keys in the file, not even you.</p>
+  <label>Backup file (to restore) <input type="file" id="bk-file" accept=".json,application/json"></label>
+  <p><button id="bk-save" class="install-btn" type="button">Back up</button>
+     <button id="bk-restore" class="install-btn" type="button">Restore</button></p>
+</form>
+
+<p class="msg msg-info">Screen dark, mirrored, upside down or in the wrong colours, or touch not working?
+   Use <a href="../check/">Check your board</a> (QRPickle v0.3.4 or newer).</p>
+  </main>
+  <footer>QRPickle | v0.4.0 | VU3GLJ
+    <span class="lic">QRPickle by Bharath M. Palavalli (VU3GLJ) is MIT-licensed and includes fonts under the SIL Open
+      Font License 1.1 and other components: see the
+      <a href="https://github.com/bmp/QRPickle/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a> and their
+      <a href="../licenses/">licence texts</a>. Part of <a href="https://quixotic.bharathpalavalli.com/">Quixotic Pursuits</a>.</span>
+  </footer>
+  <script src="../site.js"></script>
+  <script src="../backup-crypto.js"></script>
+  <script src="../setup-usb.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    $("metric").addEventListener("change", () => $("units").classList.toggle("hidden", $("metric").checked));
+    const support = serialSupport(window);
+    const buttons = ["send", "bk-save", "bk-restore"];
+    if (support !== "ok") { $(support).classList.remove("hidden"); for (const b of buttons) $(b).disabled = true; }
+
+    // The setup form: its own connection for one transfer (closed when done).
+    async function withPort(fn) {
+      let port;
+      // Chrome opens the port picker only right after a click: call this first in a click handler, before any
+      // other await or dialog.
+      try { port = await navigator.serial.requestPort(); } catch (e) {
+        if (e.name !== "NotFoundError") show(escapeHtml(e.message || e), "error");  // NotFoundError: none picked
+        return;
+      }
+      for (const b of buttons) $(b).disabled = true;
+      let lp = null;
+      try {
+        if (port.readable || port.writable) await closeLinePort(null, port);  // left open by an earlier run
+        await port.open({ baudRate: 115200 });
+        lp = openLinePort(port);
+        await fn(lp);
+      } catch (e) {
+        show(escapeHtml(e.message || e), "error");
+      } finally {
+        await closeLinePort(lp, port);
+        for (const b of buttons) $(b).disabled = false;
+      }
+    }
+
+    function show(html, kind = "info") {
+      const s = $("status");
+      s.className = `msg msg-${kind}`;
+      s.innerHTML = html;
+    }
+    $("send").addEventListener("click", async () => {
+      const f = {};
+      for (const k of ["callsign", "grid", "lat", "lon", "offset", "ssid", "password", "apikey", "hamalert_pass",
+                       "aprs_pass", "unit_temp", "unit_pres", "unit_wind", "unit_dist"]) f[k] = $(k).value;
+      f.clock_12h = $("clock").value === "1";
+      f.metric = $("metric").checked;
+      const settings = buildSettings(f);
+      await withPort(async lp => {
+        show("Connected. Waiting for the board (it may restart, up to 40 seconds)...");
+        const r = await runSetup(lp, settings, { log: t => show(escapeHtml(t)) });
+        show(resultText(r), "info");
+      });
+    });
+
+    // Back up over USB: the board sends everything; the passwords and keys are sealed here before saving.
+    $("bk-save").addEventListener("click", async () => {
+      const pass = $("bk-pass").value;
+      const problem = QRPBackup.passphraseProblem(pass, $("bk-pass2").value);
+      if (problem) { show(escapeHtml(problem), "error"); return; }
+      await withPort(async lp => {
+        show("Connected. Waiting for the board (it may restart, up to 40 seconds)...");
+        const file = await exportBackup(lp, pass, { log: t => show(escapeHtml(t)) });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
+        a.download = `qrpickle-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        show(`<strong>Backup saved</strong>: ${Object.keys(file.profiles).length} profile(s), ` +
+             `${Object.keys(file.logos || {}).length} splash logo(s), the settings, passwords and keys (encrypted).`);
+      });
+    });
+    // The file is read when it is chosen, so that Restore's click opens the port picker at once.
+    let file = null;
+    $("bk-file").addEventListener("change", async () => {
+      file = null;
+      const f = $("bk-file").files[0];
+      if (!f) return;
+      try { file = JSON.parse(await f.text()); } catch (e) { show("This file is not valid JSON.", "error"); }
+    });
+    $("bk-restore").addEventListener("click", async () => {
+      if (!file) { show("Choose the backup file first.", "error"); return; }
+      if (file.secrets && !$("bk-pass").value) {
+        show("This backup holds passwords and keys: type its passphrase above, then restore again.", "error");
+        return;
+      }
+      await withPort(async lp => {
+        show("Connected. Waiting for the board (it may restart, up to 40 seconds)...");
+        const r = await restoreBackup(lp, file, $("bk-pass").value, { log: t => show(escapeHtml(t)) });
+        show(`<strong>Restored</strong>: ${r.profiles} profile(s), ${r.logos} splash logo(s)` +
+             (file.settings ? ", the settings" : "") + (file.secrets ? ", passwords and keys" : "") + "." +
+             (r.missing.length ? `<br>Not restored: the passwords and keys of ${escapeHtml(r.missing.join(", "))}.` : "") +
+             (r.skipped.length ? `<br>Not restored, the board's profile list is full (delete some in the web console and restore again): ${escapeHtml(r.skipped.join(", "))}.` : "") +
+             (r.admin_changed ? "<br>The web console's admin password is now the one in the backup." : "") +
+             (r.restart ? "<br>The board restarts now to join the restored network." : ""));
+      });
+    });
+  </script>
+</body>
+</html>

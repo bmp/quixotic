@@ -1,0 +1,479 @@
+{
+  "latest": "v0.4.0",
+  "versions": [
+    {
+      "version": "v0.4.0",
+      "manifest": "v0.4.0/manifest.json",
+      "notes": "Three editions, a new web console that also shows the CYD's screens, more room for firmware (one USB install from v0.3)\n\nBefore you update\n- v0.4 changes how the CYD's flash is divided (more room for the firmware, less for files), so updating from\n  v0.3 takes one install over USB from the website; don't use Cloud OTA or the web console's firmware upload\n  for it. Your settings, WiFi and passwords stay (don't tick \"Erase device\"); saved profiles and uploaded logos are\n  erased: download a backup first (Profiles \u2192 Backup and Restore, with \"Include passwords and keys\") and\n  restore it afterwards. A v0.3 CYD's Cloud OTA keeps saying v0.3.9 is the newest: v0.4 is only on the website's\n  installer, which now asks for the edition (Shack is the usual one). If a v0.4 firmware does reach a v0.3 CYD\n  (the old web console's upload), it runs and its Status panel says \"FLASH LAYOUT: old\": install over USB once.\n- Auto brightness now works the right way round: brighter in a bright room, dim in the dark (until v0.3.8 the\n  screen got brighter in the dark). If you set it to suit the old behaviour, check it once after updating.\n- The CYD keeps at most 6 profiles (the space for files is smaller in this version). Restoring a backup with\n  more restores the first 6 and names the rest, which stay in the backup file; delete profiles you no longer\n  need before making that backup, or choose which to restore later by deleting others first.\n- The APRS radar has a new layout: the radar with the nearest stations listed beside it; tap a row, or the radar\n  near a station, for its details. \"< APRS\" (bottom right, beside home) goes back to the APRS screens, and the\n  menu button stays at the top left.\n- The web console is new: a Dashboard, then pages for Accounts and keys, Settings (grouped and searchable, the\n  common ones first), Profiles, Updates, System and Credits, opened from the \u2630 menu; light or dark. Settings\n  have moved from the old tabs: Settings \u203a Network holds WiFi, the device name and the admin password; Settings \u203a\n  Screen \u203a Start screen logos the splash logos; System the SD card screenshots. The USB install above brings\n  the new web files; a CYD updated by firmware alone keeps the old console until its web files are updated.\n- The web console also shows the CYD's screens (\u2630 \u2192 On the CYD): Spots (DX Cluster, POTA, SOTA and HamAlert in one\n  table), Weather, Band conditions, PSK, Satellites and APRS, in the Shack and Portable editions. While its Spots page is open, the CYD keeps the DX Cluster connected and downloads POTA\n  every 2 minutes even when it shows another screen (SOTA spots come from the xOTA screen); while its PSK page is\n  open, PSK downloads at most every 5 minutes. They stop about a minute after the page is closed.\n- Three editions, by use: **Shack** (the usual one, a plain CYD at home), **Portable** (with the v0.4 add-on\n  modules) and **Mini** (the smallest: no satellites and none of the CYD's screens in the web console). A screen\n  or setting an edition leaves out isn't shown; its settings stay stored, so switching editions keeps them.\n- SD card screenshots are now in the Portable edition only. In Shack (the usual edition) and Mini, holding the home\n  button goes home like a tap, and System shows the SD card as \"not in this edition\"; screenshots you took stay\n  on the card. Take screenshots from the web console instead: its \ud83d\udcf7 button (at the top of every page, and on\n  System) saves what the CYD shows as a PNG in your downloads, in every edition.\n- The web console checks a file before installing it: another edition or an older version asks once, and a v0.3\n  firmware or a v0.3 `littlefs.bin` (another flash layout) is refused before anything is written.\n- Building QRPickle yourself now needs Node.js and npm (the web console is made smaller at build time;\n  docs/DEVELOPMENT.md).\n- For your own tools reading `/api/status`: `mem.heap_min_free` is now the lowest free memory actually measured.\n  The figure it showed before (ESP-IDF's worst case, which could read a few hundred bytes while the real lowest\n  was ~18 KB) is `mem.heap_min_worst`, and `mem.alloc_failed` counts memory requests that really failed.",
+      "sizes": {
+        "bootloader.bin": 23840,
+        "partitions.bin": 3072,
+        "boot_app0.bin": 8192,
+        "firmware.bin": 1562736,
+        "littlefs.bin": 196608
+      },
+      "layout": "B",
+      "parts": [
+        {
+          "path": "bootloader.bin",
+          "offset": "0x1000",
+          "what": "ESP32 bootloader"
+        },
+        {
+          "path": "partitions.bin",
+          "offset": "0x8000",
+          "what": "Partition table"
+        },
+        {
+          "path": "boot_app0.bin",
+          "offset": "0xE000",
+          "what": "otadata: start from app0"
+        },
+        {
+          "path": "firmware.bin",
+          "offset": "0x10000",
+          "what": "Firmware (app0)"
+        },
+        {
+          "path": "littlefs.bin",
+          "offset": "0x3D0000",
+          "what": "Web console files (LittleFS); erases saved profiles"
+        }
+      ],
+      "areas": [
+        {
+          "name": "bootloader",
+          "start": 4096,
+          "end": 32768
+        },
+        {
+          "name": "partition table",
+          "start": 32768,
+          "end": 36864
+        },
+        {
+          "name": "settings (nvs)",
+          "start": 36864,
+          "end": 57344,
+          "keep": "your settings (WiFi, callsign, keys)",
+          "guard": true
+        },
+        {
+          "name": "start-slot record (otadata)",
+          "start": 57344,
+          "end": 65536,
+          "guard": true,
+          "owner": "boot_app0.bin"
+        },
+        {
+          "name": "firmware slot app0",
+          "start": 65536,
+          "end": 2031616
+        },
+        {
+          "name": "firmware slot app1",
+          "start": 2031616,
+          "end": 3997696,
+          "keep": "the second firmware slot (app1)"
+        },
+        {
+          "name": "web console files (LittleFS)",
+          "start": 3997696,
+          "end": 4194304,
+          "keep": "the web console files and your saved profiles"
+        }
+      ],
+      "editions": [
+        {
+          "id": "shack",
+          "name": "Shack",
+          "purpose": "For the shack: a plain CYD at home.",
+          "firmware": "firmware.bin",
+          "size": 1562736
+        },
+        {
+          "id": "portable",
+          "name": "Portable",
+          "purpose": "For the field: a CYD with the v0.4 add-on modules.",
+          "firmware": "firmware-portable.bin",
+          "size": 1594064
+        },
+        {
+          "id": "mini",
+          "name": "Mini",
+          "purpose": "The smallest build, for a CYD that needs the room.",
+          "firmware": "firmware-mini.bin",
+          "size": 1487824
+        }
+      ]
+    },
+    {
+      "version": "v0.3.9",
+      "manifest": "v0.3.9/manifest.json",
+      "notes": "Newer ESP32 framework (Arduino core 3.3.13), quicker PSK Reporter downloads, DX memory freed, web console reloads when busy\n\nBefore you update\n- Update both parts, firmware first: the firmware (Cloud OTA or the web console's firmware upload), then, once\n  the CYD has run for a minute with WiFi, `littlefs.bin`. The files bring the web console's reload while\n  the CYD is busy (below), their version and the About tab's software list; until they are updated, the\n  start-up and System screens show their version in amber.\n- Install `littlefs.bin` through the web console's filesystem upload (System Info, Wireless Maintenance): it\n  keeps profiles and logos. A USB install from the website erases saved profiles and uploaded logos (settings\n  stay unless \"Erase device\" is ticked): back up first, see\n  [Back up before updating the files](https://quixotic.bharathpalavalli.com/QRPickle/manual/#back-up-before-updating-the-files).\n- After the file upload, reload the web console (Ctrl+F5, or Cmd+Shift+R on a Mac) so the browser doesn't\n  show the old page.\n- If the new firmware fails its start-up check and goes back to v0.3.8 after the new files were installed,\n  the start-up and System screens show the files' version in amber and the web console asks to update the\n  firmware; everything else works. Updating the firmware first avoids this.\n- Coming from v0.3.7 or older: also read the \"Before you update\" lists of the releases you skip, in the\n  [changelog](https://github.com/bmp/QRPickle/blob/main/CHANGELOG.md) (v0.3.8 moved Settings to the menu and\n  shows Open-Meteo weather when OpenWeather has no key; v0.3.7 brought backups with passwords and keys).\n\nChanged\n- The firmware runs on Arduino core 3.3.13 / ESP-IDF 5.5.6 (was 3.3.12), with the framework's latest fixes.\n\nFixed\n- PSK Reporter: a download takes about 2 seconds instead of 5. The end of the reply wasn't noticed, so each\n  download waited 3 seconds more, writing \"Bad file number\" lines to the USB log, and other downloads waited\n  for it.\n- DX cluster: when the cluster closed the connection, the connection and its memory stayed open until the DX\n  page was opened again.\n- Web console: opened while the CYD was downloading (for example its update check 2 minutes after a start), it\n  could stay blank until reloaded by hand (since v0.3.7). The page now waits and reloads by itself; for the\n  console's own files this needs the new `littlefs.bin`.",
+      "sizes": {
+        "bootloader.bin": 23840,
+        "partitions.bin": 3072,
+        "boot_app0.bin": 8192,
+        "firmware.bin": 1695328,
+        "littlefs.bin": 458752
+      },
+      "layout": "A",
+      "parts": [
+        {
+          "path": "bootloader.bin",
+          "offset": "0x1000",
+          "what": "ESP32 bootloader"
+        },
+        {
+          "path": "partitions.bin",
+          "offset": "0x8000",
+          "what": "Partition table"
+        },
+        {
+          "path": "boot_app0.bin",
+          "offset": "0xE000",
+          "what": "otadata: start from app0"
+        },
+        {
+          "path": "firmware.bin",
+          "offset": "0x10000",
+          "what": "Firmware (app0)"
+        },
+        {
+          "path": "littlefs.bin",
+          "offset": "0x390000",
+          "what": "Web console files (LittleFS); erases saved profiles"
+        }
+      ],
+      "areas": [
+        {
+          "name": "bootloader",
+          "start": 4096,
+          "end": 32768
+        },
+        {
+          "name": "partition table",
+          "start": 32768,
+          "end": 36864
+        },
+        {
+          "name": "settings (nvs)",
+          "start": 36864,
+          "end": 57344,
+          "keep": "your settings (WiFi, callsign, keys)",
+          "guard": true
+        },
+        {
+          "name": "start-slot record (otadata)",
+          "start": 57344,
+          "end": 65536,
+          "guard": true,
+          "owner": "boot_app0.bin"
+        },
+        {
+          "name": "firmware slot app0",
+          "start": 65536,
+          "end": 1900544
+        },
+        {
+          "name": "firmware slot app1",
+          "start": 1900544,
+          "end": 3735552,
+          "keep": "the second firmware slot (app1)"
+        },
+        {
+          "name": "web console files (LittleFS)",
+          "start": 3735552,
+          "end": 4194304,
+          "keep": "the web console files and your saved profiles"
+        }
+      ],
+      "editions": [
+        {
+          "id": "shack",
+          "name": "Shack",
+          "purpose": "For the shack: a plain CYD at home.",
+          "firmware": "firmware.bin",
+          "size": 1695328
+        }
+      ]
+    },
+    {
+      "version": "v0.3.8",
+      "manifest": "v0.3.8/manifest.json",
+      "notes": "One status button, a System screen, weather without an OpenWeather key, icons in the theme's colours, two restart fixes\n\nBefore you update\n- Update both parts, firmware first: the firmware (Cloud OTA or the web console's firmware upload), then, once\n  the CYD has run for a minute with WiFi, `littlefs.bin` (the web console files changed: icons, About,\n  System Info). Until the files are updated, the start-up and System screens show their version in amber.\n- Install `littlefs.bin` through the web console's filesystem upload (System Info, Wireless Maintenance): it\n  keeps profiles and logos. A USB install from the website erases saved profiles and uploaded logos (settings\n  stay unless \"Erase device\" is ticked): back up first, see\n  [Back up before updating the files](https://quixotic.bharathpalavalli.com/QRPickle/manual/#back-up-before-updating-the-files).\n- After the file upload, reload the web console (Ctrl+F5, or Cmd+Shift+R on a Mac) so the browser doesn't\n  show the old page.\n- If the new firmware fails its start-up check and goes back to v0.3.7 after the new files were installed,\n  the weather icons show blank on v0.3.7. Updating the firmware first avoids this.\n- Settings has moved: the gear in the top bar is gone. Open Settings from the menu, or tap the status button\n  left of the clock.\n- OpenWeather chosen without a key now shows weather from Open-Meteo. Open-Meteo's free service is for\n  non-commercial use only: a device sold or used commercially should add its own OpenWeather key.\n\nNew\n- One status button in the top bar, left of the clock, instead of the settings, WiFi, thunderstorm, sleep,\n  cycling and update icons. It shows WiFi, and an amber dot when something needs a look (no WiFi, a\n  thunderstorm, a firmware update). Tap it for the Status panel: WiFi (Network), a thunderstorm (Weather,\n  which silences the LED), an update (Cloud OTA), screen cycling (Pause or Resume), and Sleep, Settings and\n  Close.\n- System screen (menu, System): the sensor, SD card, screen, touch, the weather service in use (amber when\n  OpenWeather is chosen without a key), uptime, the last restart's reason, memory and the web console files.\n  The v0.4 parts (battery, clock, GPS) are listed as \"not checked yet\". The web console's System Info tab\n  gains a Weather Source card.\n- After a crash, the device's status data (`/api/status`) shows where the firmware stopped, so a restart\n  can be traced without a USB cable.\n\nChanged\n- OpenWeather chosen without a key: the weather now comes from Open-Meteo instead of staying empty. The\n  weather tile and the Weather screen name the source in use; the web console's System Info tab (Weather\n  Source) and the start-up screen say the key is missing.\n- Open-Meteo's free service is for non-commercial use only: a CYD sold or used commercially should use\n  OpenWeather with its own key (web console, setup guide, README).\n- Screen cycling: Resume in the Status panel starts cycling at once (before, the tap itself paused it for 2\n  minutes).\n- Licences: the copyright line carries the owner's full name (licence, About, website). Every component's\n  licence text is now in `LICENSES/`, which the release zip and the website (licenses/) include, with where\n  to find the LGPL libraries' exact sources. TFT_eSPI's licence is corrected (FreeBSD and MIT), and newlib,\n  the GCC runtime libraries and LittleFS are listed. The manual links to the CYD pinout picture instead of including\n  it (its licence doesn't allow that). Forks and resellers build without the Bangalore Amateur Radio Club\n  logo (`-DQRP_NO_CLUB_LOGO`); pull requests from others wait for a contributor agreement (CONTRIBUTING).\n- Weather icons: Erik Flowers' Weather Icons (open licence) replace OpenWeather's pictures. They follow the\n  theme's colours like the rest of the screen (Field Red and E-Ink included), as do the weather tile's sensor\n  and globe icons (they were dark blue and hard to see) and the splash screen's amateur radio symbol. The\n  icons are now built into the firmware: the files partition holds 80 KB less.\n- Start-up screen: the weather line says \"no key\" when OpenWeather has no key (it was cut off).\n\nFixed\n- Restarts when opening a dialog (the new status panel most often) over a busy screen such as Band\n  Conditions: dialogs no longer draw through an 8 KB buffer, and the page under the status panel isn't\n  redrawn while it is open.\n- Restarts after scanning for WiFi networks: the list stayed in memory after leaving the Network screen,\n  and each scan added another. The list now closes with the screen and shows the strongest 10 networks.\n- Settings: the tick boxes and the Calibrate button follow the theme (they were blue in every theme; E-Ink\n  Dark showed ticked boxes empty).\n- Dialog buttons in E-Ink themes were blank.\n- Settings: tapping Settings in the Status panel while Settings was open built a second copy over the first\n  (a restart was likely); the panel now also hides Settings underneath it, as it does other screens.\n- Screen cycling: Resume no longer makes cycling leave Settings, the menu or APRS messages (unsaved edits\n  in Settings were lost).\n- The crash record now also keeps watchdog crashes.\n- System screen: the uptime counts past 49 days.",
+      "sizes": {
+        "bootloader.bin": 23520,
+        "partitions.bin": 3072,
+        "boot_app0.bin": 8192,
+        "firmware.bin": 1676064,
+        "littlefs.bin": 458752
+      },
+      "layout": "A",
+      "parts": [
+        {
+          "path": "bootloader.bin",
+          "offset": "0x1000",
+          "what": "ESP32 bootloader"
+        },
+        {
+          "path": "partitions.bin",
+          "offset": "0x8000",
+          "what": "Partition table"
+        },
+        {
+          "path": "boot_app0.bin",
+          "offset": "0xE000",
+          "what": "otadata: start from app0"
+        },
+        {
+          "path": "firmware.bin",
+          "offset": "0x10000",
+          "what": "Firmware (app0)"
+        },
+        {
+          "path": "littlefs.bin",
+          "offset": "0x390000",
+          "what": "Web console files (LittleFS); erases saved profiles"
+        }
+      ],
+      "areas": [
+        {
+          "name": "bootloader",
+          "start": 4096,
+          "end": 32768
+        },
+        {
+          "name": "partition table",
+          "start": 32768,
+          "end": 36864
+        },
+        {
+          "name": "settings (nvs)",
+          "start": 36864,
+          "end": 57344,
+          "keep": "your settings (WiFi, callsign, keys)",
+          "guard": true
+        },
+        {
+          "name": "start-slot record (otadata)",
+          "start": 57344,
+          "end": 65536,
+          "guard": true,
+          "owner": "boot_app0.bin"
+        },
+        {
+          "name": "firmware slot app0",
+          "start": 65536,
+          "end": 1900544
+        },
+        {
+          "name": "firmware slot app1",
+          "start": 1900544,
+          "end": 3735552,
+          "keep": "the second firmware slot (app1)"
+        },
+        {
+          "name": "web console files (LittleFS)",
+          "start": 3735552,
+          "end": 4194304,
+          "keep": "the web console files and your saved profiles"
+        }
+      ],
+      "editions": [
+        {
+          "id": "shack",
+          "name": "Shack",
+          "purpose": "For the shack: a plain CYD at home.",
+          "firmware": "firmware.bin",
+          "size": 1676064
+        }
+      ]
+    },
+    {
+      "version": "v0.3.7",
+      "manifest": "v0.3.7/manifest.json",
+      "notes": "Open the web console at http://qrpickle.local, more memory for downloads, HTTPS errors as codes\n\nUpdate with Cloud OTA or the web console; your settings stay. Also update the web console files (littlefs.bin,\nSystem Info tab) for the Device Name setting, the busy retries and backups with passwords and keys. Back up\nfirst: [Back up before updating the files](https://quixotic.bharathpalavalli.com/QRPickle/manual/#back-up-before-updating-the-files). For this update: install the firmware first, then\nback up over USB (the website's Set up over USB page), then upload littlefs.bin. The older web console doing\nthis upload keeps profiles and logos but not the passwords and keys saved in profiles: restore them from the\nbackup (Profiles tab, with its passphrase). Installing over USB erases profiles and logos.\n\nNew\n- Backups with passwords and keys, encrypted with a passphrase: in the web console (Profiles, Backup and Restore,\n  \"Include passwords and keys\"; the CYD encrypts them) or over USB on the website's Set up over USB page (your\n  browser encrypts them; the passphrase never reaches the CYD). Files work both ways. The web console's\n  filesystem upload now keeps the passwords and keys saved in profiles too. Needs the web console files.\n- Open the web console at http://qrpickle.local on most computers and many phones, instead of typing the\n  address (the address on the Network screen still works everywhere). It shows up in network device lists\n  (Bonjour, Avahi) as a web page, and costs 6 KB and no memory while running. The CYD also tells your router\n  its name. Where `.local` can't work (some Android phones, Flatpak browsers): the setup guide.\n- Device Name (Basic Settings): your own name instead of qrpickle, for example shack-cyd. Two CYDs with the\n  same name on one network sort it out: each later one adds the end of its hardware address, for example\n  qrpickle-3f2a, the same on every start (System Info shows the address in use).\n  Profiles keep each CYD's own name.\n\nChanged\n- The Network screen shows the address to open (http://qrpickle.local, or the CYD's address until the name\n  is confirmed), with the web login in the box's title.\n- More memory for downloads while screens cycle: the DX cluster connection closes whenever the DX page goes,\n  cycling included, and its list is kept in a separate memory, so the page still shows the last spots at once\n  on the next visit.\n- HTTPS errors show mbedTLS's code, for example \"TLS -0x2700\" (certificate check failed), instead of a\n  sentence: the texts took 16 KB of the firmware. Every code is listed in the debugging guide.\n- Text is drawn with 4 shades per letter edge instead of 16: 14 KB smaller firmware (room for later\n  features), hardly visible on the screen.\n\nFixed\n- The satellite feed no longer fails for days when one of GitHub's addresses is unreachable from your internet\n  provider: each name lookup now returns up to four addresses, and the next one is tried.\n- The web console asks again by itself when the CYD is busy with a download (it answers \"busy\" more often now:\n  the satellite feed's download needs more memory than allowed for). Needs the web console files (littlefs.bin).\n- A theme chosen in the web console or by a profile now recolours the page on the screen too, not only the top bar\n  and menu.",
+      "sizes": {
+        "bootloader.bin": 23520,
+        "partitions.bin": 3072,
+        "boot_app0.bin": 8192,
+        "firmware.bin": 1668784,
+        "littlefs.bin": 458752
+      },
+      "layout": "A",
+      "parts": [
+        {
+          "path": "bootloader.bin",
+          "offset": "0x1000",
+          "what": "ESP32 bootloader"
+        },
+        {
+          "path": "partitions.bin",
+          "offset": "0x8000",
+          "what": "Partition table"
+        },
+        {
+          "path": "boot_app0.bin",
+          "offset": "0xE000",
+          "what": "otadata: start from app0"
+        },
+        {
+          "path": "firmware.bin",
+          "offset": "0x10000",
+          "what": "Firmware (app0)"
+        },
+        {
+          "path": "littlefs.bin",
+          "offset": "0x390000",
+          "what": "Web console files (LittleFS); erases saved profiles"
+        }
+      ],
+      "areas": [
+        {
+          "name": "bootloader",
+          "start": 4096,
+          "end": 32768
+        },
+        {
+          "name": "partition table",
+          "start": 32768,
+          "end": 36864
+        },
+        {
+          "name": "settings (nvs)",
+          "start": 36864,
+          "end": 57344,
+          "keep": "your settings (WiFi, callsign, keys)",
+          "guard": true
+        },
+        {
+          "name": "start-slot record (otadata)",
+          "start": 57344,
+          "end": 65536,
+          "guard": true,
+          "owner": "boot_app0.bin"
+        },
+        {
+          "name": "firmware slot app0",
+          "start": 65536,
+          "end": 1900544
+        },
+        {
+          "name": "firmware slot app1",
+          "start": 1900544,
+          "end": 3735552,
+          "keep": "the second firmware slot (app1)"
+        },
+        {
+          "name": "web console files (LittleFS)",
+          "start": 3735552,
+          "end": 4194304,
+          "keep": "the web console files and your saved profiles"
+        }
+      ],
+      "editions": [
+        {
+          "id": "shack",
+          "name": "Shack",
+          "purpose": "For the shack: a plain CYD at home.",
+          "firmware": "firmware.bin",
+          "size": 1668784
+        }
+      ]
+    },
+    {
+      "version": "v0.3.6",
+      "manifest": "v0.3.6/manifest.json",
+      "notes": "Screenshots to the SD card, a world map, one look on every screen, steadier memory during downloads\n\nUpdate with Cloud OTA or the web console; your settings stay. The web console's new SD card section also needs\nthe web console files (littlefs.bin, System Info tab).\n\nNew\n- Screenshots to the SD card: hold the home button for 2 seconds on any page, or use the web console's System\n  Info tab (Take screenshot, Download latest, List). They are saved as\n  /qrpickle/screenshots/qrpickle-20261204T200923-v0.3.6.bmp (local time) on the card (FAT32).\n- World map (menu Map): night and twilight, the sun and your station (GREYLINE), the ISS's track for the\n  next 90 minutes and its next pass (ISS), and the stations that heard you on PSKReporter by band (PSK).\n  The land outlines come from Natural Earth and are built in: no card needed.\n- When the screen doesn't answer its ID read, the start screen, the web console and the Check your board page\n  name the boards to try.\n- The board list names who reported each board first.\n\nChanged\n- One look on every screen: the same tabs, table header buttons, striped rows and footer (what and where on\n  the left, how old on the right). The Network screen shows its details in boxes; HamAlert and Cloud OTA say\n  plainly what is happening (\"No alerts yet\", \"Up to date\", \"Install update\").\n- Screen titles are the menu's names (APRS, HamAlert, Cloud OTA, PSK, Bands, Map).\n- The home button is on every page, the dashboard, the APRS radar and APRS messages included, always in the\n  same corner.\n- Screen cycling waits while a download is running, then moves on.\n\nFixed\n- The web console no longer lets a request in just as a download starts when the download would then run\n  short of memory (the update check fell below 1 KB in a stress test); it answers \"busy\" and the browser asks\n  again. The satellite feed waits for more free memory before it starts.",
+      "sizes": {
+        "bootloader.bin": 23520,
+        "partitions.bin": 3072,
+        "boot_app0.bin": 8192,
+        "firmware.bin": 1671792,
+        "littlefs.bin": 458752
+      },
+      "layout": "A",
+      "parts": [
+        {
+          "path": "bootloader.bin",
+          "offset": "0x1000",
+          "what": "ESP32 bootloader"
+        },
+        {
+          "path": "partitions.bin",
+          "offset": "0x8000",
+          "what": "Partition table"
+        },
+        {
+          "path": "boot_app0.bin",
+          "offset": "0xE000",
+          "what": "otadata: start from app0"
+        },
+        {
+          "path": "firmware.bin",
+          "offset": "0x10000",
+          "what": "Firmware (app0)"
+        },
+        {
+          "path": "littlefs.bin",
+          "offset": "0x390000",
+          "what": "Web console files (LittleFS); erases saved profiles"
+        }
+      ],
+      "areas": [
+        {
+          "name": "bootloader",
+          "start": 4096,
+          "end": 32768
+        },
+        {
+          "name": "partition table",
+          "start": 32768,
+          "end": 36864
+        },
+        {
+          "name": "settings (nvs)",
+          "start": 36864,
+          "end": 57344,
+          "keep": "your settings (WiFi, callsign, keys)",
+          "guard": true
+        },
+        {
+          "name": "start-slot record (otadata)",
+          "start": 57344,
+          "end": 65536,
+          "guard": true,
+          "owner": "boot_app0.bin"
+        },
+        {
+          "name": "firmware slot app0",
+          "start": 65536,
+          "end": 1900544
+        },
+        {
+          "name": "firmware slot app1",
+          "start": 1900544,
+          "end": 3735552,
+          "keep": "the second firmware slot (app1)"
+        },
+        {
+          "name": "web console files (LittleFS)",
+          "start": 3735552,
+          "end": 4194304,
+          "keep": "the web console files and your saved profiles"
+        }
+      ],
+      "editions": [
+        {
+          "id": "shack",
+          "name": "Shack",
+          "purpose": "For the shack: a plain CYD at home.",
+          "firmware": "firmware.bin",
+          "size": 1671792
+        }
+      ]
+    }
+  ]
+}
