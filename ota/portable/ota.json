@@ -1,0 +1,1 @@
+{"version": "v0.4.2", "notes": "v0.4.2: GPS fixes like other trackers, the last fix kept across restarts, no home-position beacons in GPS mode (Portable)", "firmware": "firmware.bin", "sha256": "3957b1bf5842773cdaf37d20dbedd2138a772b52dca9692e268d19714989a94f", "edition": "portable"}
